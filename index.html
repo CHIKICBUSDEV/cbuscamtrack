@@ -2,136 +2,410 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mobile Emotion AI</title>
-    <script defer src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api/dist/face-api.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>VJcbus80Kg - Resolume Remote</title>
     <style>
         :root {
-            --accent: #00ffcc;
+            --bg-color: #000000;
+            --grid-line: #121212;
+            --surface-color: #1a1a1a;
+            --tab-inactive: #222222;
+            
+            /* Palette dari Screenshot */
+            --color-orange: #d3732a;
+            --color-green: #7ca346;
+            --color-bright-green: #a3e635;
+            --color-purple: #a855f7;
+            --color-yellow: #eab308;
+            --color-cyan: #22d3ee;
+            --color-red: #ef4444;
+            --color-blue-grey: #475569;
+            --color-dark-orange: #5a2a1a;
         }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
         body {
+            background-color: var(--bg-color);
+            background-image: linear-gradient(var(--grid-line) 1px, transparent 1px), 
+                              linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+            background-size: 20px 20px;
+            color: #ffffff;
+            font-family: 'Arial Narrow', Arial, sans-serif;
             margin: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+            text-transform: uppercase;
+        }
+
+        /* --- Navigasi Tab --- */
+        nav {
+            display: flex;
             background: #000;
-            color: var(--accent);
-            font-family: sans-serif;
+            border-bottom: 2px solid #111;
+            height: 45px;
+            flex-shrink: 0;
+        }
+
+        .tab-btn {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--tab-inactive);
+            border: 1px solid #111;
+            color: #888;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            letter-spacing: 1px;
+        }
+
+        .tab-btn.active {
+            background: #333;
+            color: #fff;
+            border-bottom: 2px solid var(--color-orange);
+        }
+
+        .app-identity {
+            padding: 0 10px;
+            display: flex;
+            align-items: center;
+            background: #111;
+            color: var(--color-orange);
+            font-weight: bold;
+            font-size: 10px;
+            border-right: 1px solid #222;
+        }
+
+        /* --- Elemen Global --- */
+        .page { display: none; flex: 1; padding: 8px; flex-direction: column; overflow-y: auto; overflow-x: hidden; }
+        .page.active { display: flex; }
+
+        /* --- HALAMAN COMPOSITION --- */
+        .number-header {
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            gap: 4px;
+            margin-bottom: 4px;
+        }
+
+        .num-box {
+            background: var(--color-orange);
+            color: #000;
+            font-weight: bold;
+            font-size: 11px;
+            text-align: center;
+            padding: 2px 0;
+            border-radius: 3px;
+        }
+
+        .clip-row {
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            gap: 4px;
+            margin-bottom: 4px;
+        }
+
+        /* Responsive Grid untuk Portrait Mobile */
+        @media (max-width: 600px) {
+            .number-header, .clip-row {
+                grid-template-columns: repeat(5, 1fr);
+            }
+        }
+
+        .clip-box {
+            aspect-ratio: 1.25/1;
+            background: var(--color-green);
+            border-radius: 6px;
+            opacity: 0.85;
+            cursor: pointer;
+            border: 1px solid rgba(0,0,0,0.5);
+        }
+
+        .progress-bar-thin {
+            height: 4px;
+            background: rgba(124, 163, 70, 0.2);
+            border-radius: 2px;
+            margin: 4px 0 10px 0;
+            border: 1px solid #111;
+            position: relative;
+        }
+
+        /* Unit Bawah Composition */
+        .comp-bottom {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+            margin-top: 10px;
+        }
+
+        /* Tampilan Desktop/Tablet/Landscape */
+        @media (min-width: 900px), (orientation: landscape) {
+            .comp-bottom {
+                grid-template-columns: 3.5fr 1fr 1fr;
+                height: 250px;
+            }
+        }
+
+        .layer-units-container { display: flex; gap: 8px; flex-wrap: wrap; }
+
+        .layer-unit {
+            flex: 1;
+            min-width: 100px;
+            background: #0a0a0a;
+            border-radius: 8px;
+            padding: 4px;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid #222;
+        }
+
+        .layer-title { font-size: 9px; color: var(--color-green); margin-bottom: 4px; text-align: center; }
+        .unit-grid { display: grid; grid-template-columns: 30px 1fr 30px; gap: 4px; height: 160px; }
+
+        .btn-stack { display: flex; flex-direction: column; gap: 4px; }
+        .sq-btn {
+            background: #252525;
+            border: 1px solid #333;
+            color: #fff;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .sq-btn.red { background: #6b210e; color: #ff8888; }
+
+        .v-fader-track {
+            background: #000;
+            border: 1px solid #333;
+            border-radius: 6px;
+            position: relative;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .v-fader-fill { position: absolute; bottom: 0; width: 100%; background: var(--color-green); opacity: 0.6; }
+        .v-fader-handle { position: absolute; left: 0; width: 100%; height: 8px; background: var(--color-bright-green); box-shadow: 0 0 10px var(--color-bright-green); z-index: 2; }
+        .v-fader-track input { position: absolute; width: 100%; height: 100%; opacity: 0; cursor: pointer; z-index: 3; }
+
+        /* --- HALAMAN CLIP --- */
+        .params-container {
+            display: flex;
+            gap: 4px;
+            height: 300px;
+            overflow-x: auto;
+            padding-bottom: 10px;
+        }
+
+        .param-fader {
+            min-width: 45px;
+            flex: 1;
+            background: #000;
+            border: 1px solid #333;
+            border-radius: 6px;
             display: flex;
             flex-direction: column;
             align-items: center;
-            overflow: hidden;
-            height: 100vh;
-        }
-        #container {
             position: relative;
-            width: 100%;
-            max-width: 500px;
-            height: 70vh;
-            background: #111;
         }
-        video {
-            width: 100%;
-            height: 100%;
-            object-fit: cover; /* Agar memenuhi layar HP */
-        }
-        canvas {
-            position: absolute;
-            top: 0;
-            left: 0;
-        }
-        .controls {
-            padding: 20px;
-            display: flex;
-            gap: 10px;
-        }
-        button {
-            background: transparent;
-            color: var(--accent);
-            border: 1px solid var(--accent);
-            padding: 10px 20px;
-            text-transform: uppercase;
+
+        .param-fader label {
+            writing-mode: vertical-rl;
+            transform: rotate(180deg);
+            font-size: 11px;
             font-weight: bold;
-            box-shadow: 0 0 10px var(--accent);
+            z-index: 2;
+            pointer-events: none;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
         }
-        .info { font-size: 1.2em; margin-top: 10px; text-shadow: 0 0 5px var(--accent); }
+
+        .param-fader .param-fill { position: absolute; bottom: 0; width: 100%; opacity: 0.35; z-index: 0; }
+        .param-fader .param-handle { position: absolute; left: 0; width: 100%; height: 8px; z-index: 1; }
+        .param-fader input { position: absolute; width: 100%; height: 100%; opacity: 0; z-index: 3; }
+
+        /* --- Footer Master --- */
+        footer {
+            height: 50px;
+            background: #000;
+            display: flex;
+            align-items: center;
+            padding: 0 10px;
+            gap: 10px;
+            border-top: 2px solid #111;
+            flex-shrink: 0;
+        }
+
+        .xfade-track {
+            flex: 1;
+            height: 25px;
+            background: #151515;
+            border-radius: 4px;
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .xfade-knob { width: 12px; height: 20px; background: #a1a1a1; border-radius: 2px; position: absolute; }
+
+        .ip-config { position: fixed; top: 2px; right: 5px; font-size: 8px; color: #333; z-index: 100; }
+        
+        /* Rotasi Alert (Saran) */
+        @media (max-width: 600px) and (orientation: portrait) {
+            .app-identity::after {
+                content: ' (ROTATE FOR BETTER VIEW)';
+                font-size: 8px;
+                color: #555;
+            }
+        }
     </style>
 </head>
 <body>
 
-    <div id="container">
-        <video id="video" autoplay muted playsinline></video>
+<div class="ip-config">
+    IP: <input type="text" id="ipAddress" value="localhost" style="background:transparent; border:none; color:#222; width:60px;">
+</div>
+
+<nav>
+    <div class="app-identity">VJcbus80Kg</div>
+    <div class="tab-btn active" onclick="showPage(event, 'composition')">COMP</div>
+    <div class="tab-btn" onclick="showPage(event, 'clip')">CLIP</div>
+    <div class="tab-btn" onclick="showPage(event, 'layer')">LAY</div>
+</nav>
+
+<!-- PAGE: COMPOSITION -->
+<div id="composition" class="page active">
+    <div class="number-header">
+        <script>for(let i=1;i<=10;i++) document.write(`<div class="num-box">${i}</div>`);</script>
     </div>
 
-    <div class="info" id="emotion-text">DETECTOR STANDBY</div>
+    <div class="clip-row" id="cRow1"></div><div class="progress-bar-thin"></div>
+    <div class="clip-row" id="cRow2"></div><div class="progress-bar-thin"></div>
+    <div class="clip-row" id="cRow3"></div><div class="progress-bar-thin"></div>
 
-    <div class="controls">
-        <button onclick="switchCamera()">Ganti Kamera</button>
+    <div class="comp-bottom">
+        <div class="layer-units-container">
+            <script>
+                [3,2,1].forEach(i => {
+                    document.write(`
+                    <div class="layer-unit">
+                        <div class="layer-title">Layer ${i}</div>
+                        <div class="unit-grid">
+                            <div class="btn-stack">
+                                <div class="sq-btn red">X</div>
+                                <div class="sq-btn">B</div>
+                                <div class="sq-btn">S</div>
+                            </div>
+                            <div class="v-fader-track">
+                                <div class="v-fader-fill" style="height: 50%; background: var(--color-green)"></div>
+                                <div class="v-fader-handle" style="bottom: 50%"></div>
+                                <input type="range" orient="vertical" min="0" max="1" step="0.01" value="0.5" oninput="updateFader(this)">
+                            </div>
+                            <div class="btn-stack">
+                                <div class="sq-btn yellow" style="height:50px">T</div>
+                                <div class="sq-btn">A</div>
+                                <div class="sq-btn">B</div>
+                            </div>
+                        </div>
+                    </div>`);
+                });
+            </script>
+        </div>
     </div>
+</div>
 
-    <script>
-        let currentStream;
-        let useFrontCamera = true;
-        const video = document.getElementById('video');
+<!-- PAGE: CLIP -->
+<div id="clip" class="page">
+    <div class="params-container" id="clipParams">
+        <!-- JS will populate to keep it clean -->
+    </div>
+    <div style="margin-top:10px; display:flex; gap:5px; height: 50px;">
+        <div style="flex:1; background: #2a1510; border: 1px solid var(--color-dark-orange); border-radius: 4px; display: flex; align-items: center; justify-content: center; color: var(--color-orange); font-weight: bold; font-size: 14px;">SCRATCH</div>
+        <div style="flex:1; background: #2a1510; border: 1px solid var(--color-dark-orange); border-radius: 4px; display: flex; align-items: center; justify-content: center; color: var(--color-orange); font-weight: bold; font-size: 14px;">SPEED</div>
+    </div>
+</div>
 
-        async function init() {
-            const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
-            await faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL);
-            await faceapi.nets.faceExpressionNet.loadFromUri(MODEL_URL);
-            startStreaming();
+<div id="layer" class="page">
+    <div style="text-align:center; padding-top:50px; color:#444;">LAYOUT IDENTICAL TO CLIP</div>
+</div>
+
+<footer>
+    <div style="font-weight:bold; font-size:14px">A</div>
+    <div class="xfade-track">
+        <div class="xfade-knob" id="xfKnob" style="left:50%"></div>
+        <input type="range" min="0" max="1" step="0.01" value="0.5" 
+               style="position:absolute; width:100%; height:100%; opacity:0; cursor:pointer" 
+               oninput="updateXFade(this)">
+    </div>
+    <div style="font-weight:bold; font-size:14px">B</div>
+</footer>
+
+<script>
+    function showPage(e, id) {
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        if(e) e.currentTarget.classList.add('active');
+    }
+
+    // Init Grids
+    ['cRow1', 'cRow2', 'cRow3'].forEach((rId, ri) => {
+        const row = document.getElementById(rId);
+        for(let i=1; i<=10; i++){
+            const div = document.createElement('div');
+            div.className = 'clip-box';
+            row.appendChild(div);
         }
+    });
 
-        async function startStreaming() {
-            if (currentStream) {
-                currentStream.getTracks().forEach(track => track.stop());
-            }
+    // Init Clip Params
+    const params = [
+        {l:'OPACITY', c:'var(--color-purple)'}, {l:'SCALE', c:'var(--color-yellow)'},
+        {l:'POS X', c:'var(--color-bright-green)'}, {l:'POS Y', c:'var(--color-bright-green)'},
+        {l:'ROT X', c:'var(--color-orange)'}, {l:'ROT Y', c:'var(--color-orange)'},
+        {l:'ROT Z', c:'var(--color-orange)'}, {l:'ANC X', c:'var(--color-purple)'}
+    ];
+    const container = document.getElementById('clipParams');
+    params.forEach(p => {
+        const div = document.createElement('div');
+        div.className = 'param-fader';
+        div.style.borderColor = p.c;
+        div.innerHTML = `
+            <div class="param-fill" style="height:30%; background:${p.c}"></div>
+            <div class="param-handle" style="bottom:30%; background:${p.c}; box-shadow:0 0 10px ${p.c}"></div>
+            <label style="color:${p.c}">${p.l}</label>
+            <input type="range" orient="vertical" min="0" max="1" step="0.01" value="0.3" oninput="updateParamFader(this)">
+        `;
+        container.appendChild(div);
+    });
 
-            const constraints = {
-                video: { facingMode: useFrontCamera ? "user" : "environment" }
-            };
+    function updateFader(input) {
+        const val = input.value * 100;
+        const parent = input.parentElement;
+        parent.querySelector('.v-fader-fill').style.height = val + '%';
+        parent.querySelector('.v-fader-handle').style.bottom = val + '%';
+    }
 
-            try {
-                currentStream = await navigator.mediaDevices.getUserMedia(constraints);
-                video.srcObject = currentStream;
-            } catch (err) {
-                alert("Gagal akses kamera: " + err);
-            }
-        }
+    function updateParamFader(input) {
+        const val = input.value * 100;
+        const parent = input.parentElement;
+        parent.querySelector('.param-fill').style.height = val + '%';
+        parent.querySelector('.param-handle').style.bottom = val + '%';
+    }
 
-        function switchCamera() {
-            useFrontCamera = !useFrontCamera;
-            startStreaming();
-        }
+    function updateXFade(input) {
+        document.getElementById('xfKnob').style.left = `calc(${input.value * 100}% - 7px)`;
+    }
+</script>
 
-        video.addEventListener('play', () => {
-            const canvas = faceapi.createCanvasFromMedia(video);
-            document.getElementById('container').append(canvas);
-            
-            const displaySize = { width: video.offsetWidth, height: video.offsetHeight };
-            faceapi.matchDimensions(canvas, displaySize);
-
-            setInterval(async () => {
-                const detections = await faceapi.detectAllFaces(video, new faceapi.TinyFaceDetectorOptions())
-                    .withFaceExpressions();
-                
-                const resizedDetections = faceapi.resizeResults(detections, displaySize);
-                canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
-                
-                faceapi.draw.drawDetections(canvas, resizedDetections);
-                
-                if (detections.length > 0) {
-                    const expressions = detections[0].expressions;
-                    const dominant = Object.keys(expressions).reduce((a, b) => expressions[a] > expressions[b] ? a : b);
-                    document.getElementById('emotion-text').innerText = "EMOTION: " + dominant.toUpperCase();
-                    changeColor(dominant);
-                }
-            }, 200);
-        });
-
-        function changeColor(emo) {
-            const colors = { happy: '#ccff00', sad: '#00ccff', angry: '#ff3300', neutral: '#00ffcc' };
-            const color = colors[emo] || '#00ffcc';
-            document.documentElement.style.setProperty('--accent', color);
-        }
-
-        init();
-    </script>
 </body>
 </html>
