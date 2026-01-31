@@ -1,131 +1,137 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AI Emotion Responsive HUD</title>
-<script defer src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api/dist/face-api.js"></script>
-<style>
-:root {
---bg-color: #050505;
---accent-color: #00ffcc;
---glow: 0 0 15px #00ffcc;
-}
-
-body {
-margin: 0;
-background-color: var(--bg-color);
-color: var(--accent-color);
-font-family: 'Courier New', Courier, monospace;
-display: flex;
-flex-direction: column;
-align-items: center;
-justify-content: center;
-height: 100vh;
-transition: background-color 0.8s ease, color 0.5s ease;
-overflow: hidden;
-}
-
-#container {
-position: relative;
-border: 4px double var(--accent-color);
-box-shadow: var(--glow);
-border-radius: 8px;
-overflow: hidden;
-}
-
-video, canvas { border-radius: 4px; }
-canvas { position: absolute; top: 0; left: 0; }
-
-.info-panel {
-margin-top: 20px;
-text-align: center;
-background: rgba(0, 0, 0, 0.7);
-padding: 15px;
-border-radius: 5px;
-border-left: 5px solid var(--accent-color);
-}
-
-h2 { text-transform: uppercase; margin: 0; letter-spacing: 5px; }
-#emotion-text { font-size: 2em; font-weight: bold; }
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mobile Emotion AI</title>
+    <script defer src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api/dist/face-api.js"></script>
+    <style>
+        :root {
+            --accent: #00ffcc;
+        }
+        body {
+            margin: 0;
+            background: #000;
+            color: var(--accent);
+            font-family: sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow: hidden;
+            height: 100vh;
+        }
+        #container {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+            height: 70vh;
+            background: #111;
+        }
+        video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover; /* Agar memenuhi layar HP */
+        }
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+        .controls {
+            padding: 20px;
+            display: flex;
+            gap: 10px;
+        }
+        button {
+            background: transparent;
+            color: var(--accent);
+            border: 1px solid var(--accent);
+            padding: 10px 20px;
+            text-transform: uppercase;
+            font-weight: bold;
+            box-shadow: 0 0 10px var(--accent);
+        }
+        .info { font-size: 1.2em; margin-top: 10px; text-shadow: 0 0 5px var(--accent); }
+    </style>
 </head>
 <body>
 
-<h2>Emotion Sync HUD</h2>
+    <div id="container">
+        <video id="video" autoplay muted playsinline></video>
+    </div>
 
-<div id="container">
-<video id="video" width="640" height="480" autoplay muted></video>
-</div>
+    <div class="info" id="emotion-text">DETECTOR STANDBY</div>
 
-<div class="info-panel">
-<div>STATUS: <span id="status">INITIALIZING...</span></div>
-<div>DOMINANT EMOTION: <span id="emotion-text">WAITING...</span></div>
-</div>
+    <div class="controls">
+        <button onclick="switchCamera()">Ganti Kamera</button>
+    </div>
 
-<script>
-const video = document.getElementById('video');
-const emotionLabel = document.getElementById('emotion-text');
-const statusText = document.getElementById('status');
+    <script>
+        let currentStream;
+        let useFrontCamera = true;
+        const video = document.getElementById('video');
 
-// Map warna berdasarkan emosi
-const emotionColors = {
-neutral: { bg: "#0a0a0a", accent: "#00ffcc" },
-happy: { bg: "#1a2a00", accent: "#ccff00" },
-sad: { bg: "#001a33", accent: "#00ccff" },
-angry: { bg: "#330000", accent: "#ff3300" },
-surprised: { bg: "#331a00", accent: "#ff9900" },
-fearful: { bg: "#1a0033", accent: "#cc00ff" },
-disgusted: { bg: "#1a331a", accent: "#33ff33" }
-};
+        async function init() {
+            const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
+            await faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL);
+            await faceapi.nets.faceExpressionNet.loadFromUri(MODEL_URL);
+            startStreaming();
+        }
 
-async function init() {
-const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
-await faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL);
-await faceapi.nets.faceExpressionNet.loadFromUri(MODEL_URL);
+        async function startStreaming() {
+            if (currentStream) {
+                currentStream.getTracks().forEach(track => track.stop());
+            }
 
-navigator.mediaDevices.getUserMedia({ video: {} })
-.then(stream => {
-video.srcObject = stream;
-statusText.innerText = "SYSTEM ONLINE";
-});
-}
+            const constraints = {
+                video: { facingMode: useFrontCamera ? "user" : "environment" }
+            };
 
-video.addEventListener('play', () => {
-const canvas = faceapi.createCanvasFromMedia(video);
-document.getElementById('container').append(canvas);
-const displaySize = { width: video.width, height: video.height };
-faceapi.matchDimensions(canvas, displaySize);
+            try {
+                currentStream = await navigator.mediaDevices.getUserMedia(constraints);
+                video.srcObject = currentStream;
+            } catch (err) {
+                alert("Gagal akses kamera: " + err);
+            }
+        }
 
-setInterval(async () => {
-const detections = await faceapi.detectAllFaces(video, new faceapi.TinyFaceDetectorOptions())
-.withFaceExpressions();
+        function switchCamera() {
+            useFrontCamera = !useFrontCamera;
+            startStreaming();
+        }
 
-const resizedDetections = faceapi.resizeResults(detections, displaySize);
-canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+        video.addEventListener('play', () => {
+            const canvas = faceapi.createCanvasFromMedia(video);
+            document.getElementById('container').append(canvas);
+            
+            const displaySize = { width: video.offsetWidth, height: video.offsetHeight };
+            faceapi.matchDimensions(canvas, displaySize);
 
-// Gambar garis deteksi
-faceapi.draw.drawDetections(canvas, resizedDetections);
+            setInterval(async () => {
+                const detections = await faceapi.detectAllFaces(video, new faceapi.TinyFaceDetectorOptions())
+                    .withFaceExpressions();
+                
+                const resizedDetections = faceapi.resizeResults(detections, displaySize);
+                canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+                
+                faceapi.draw.drawDetections(canvas, resizedDetections);
+                
+                if (detections.length > 0) {
+                    const expressions = detections[0].expressions;
+                    const dominant = Object.keys(expressions).reduce((a, b) => expressions[a] > expressions[b] ? a : b);
+                    document.getElementById('emotion-text').innerText = "EMOTION: " + dominant.toUpperCase();
+                    changeColor(dominant);
+                }
+            }, 200);
+        });
 
-if (detections.length > 0) {
-// Ambil emosi dengan skor tertinggi
-const expressions = detections[0].expressions;
-const dominant = Object.keys(expressions).reduce((a, b) => expressions[a] > expressions[b] ? a : b);
+        function changeColor(emo) {
+            const colors = { happy: '#ccff00', sad: '#00ccff', angry: '#ff3300', neutral: '#00ffcc' };
+            const color = colors[emo] || '#00ffcc';
+            document.documentElement.style.setProperty('--accent', color);
+        }
 
-updateUI(dominant);
-}
-}, 200);
-});
-
-function updateUI(emotion) {
-const theme = emotionColors[emotion] || emotionColors.neutral;
-document.body.style.backgroundColor = theme.bg;
-document.documentElement.style.setProperty('--accent-color', theme.accent);
-document.documentElement.style.setProperty('--glow', `0 0 20px ${theme.accent}`);
-emotionLabel.innerText = emotion.toUpperCase();
-}
-
-init();
-</script>
+        init();
+    </script>
 </body>
 </html>
