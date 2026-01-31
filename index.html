@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Emotion Responsive HUD</title>
+<script defer src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api/dist/face-api.js"></script>
+<style>
+:root {
+--bg-color: #050505;
+--accent-color: #00ffcc;
+--glow: 0 0 15px #00ffcc;
+}
+
+body {
+margin: 0;
+background-color: var(--bg-color);
+color: var(--accent-color);
+font-family: 'Courier New', Courier, monospace;
+display: flex;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+height: 100vh;
+transition: background-color 0.8s ease, color 0.5s ease;
+overflow: hidden;
+}
+
+#container {
+position: relative;
+border: 4px double var(--accent-color);
+box-shadow: var(--glow);
+border-radius: 8px;
+overflow: hidden;
+}
+
+video, canvas { border-radius: 4px; }
+canvas { position: absolute; top: 0; left: 0; }
+
+.info-panel {
+margin-top: 20px;
+text-align: center;
+background: rgba(0, 0, 0, 0.7);
+padding: 15px;
+border-radius: 5px;
+border-left: 5px solid var(--accent-color);
+}
+
+h2 { text-transform: uppercase; margin: 0; letter-spacing: 5px; }
+#emotion-text { font-size: 2em; font-weight: bold; }
+</style>
+</head>
+<body>
+
+<h2>Emotion Sync HUD</h2>
+
+<div id="container">
+<video id="video" width="640" height="480" autoplay muted></video>
+</div>
+
+<div class="info-panel">
+<div>STATUS: <span id="status">INITIALIZING...</span></div>
+<div>DOMINANT EMOTION: <span id="emotion-text">WAITING...</span></div>
+</div>
+
+<script>
+const video = document.getElementById('video');
+const emotionLabel = document.getElementById('emotion-text');
+const statusText = document.getElementById('status');
+
+// Map warna berdasarkan emosi
+const emotionColors = {
+neutral: { bg: "#0a0a0a", accent: "#00ffcc" },
+happy: { bg: "#1a2a00", accent: "#ccff00" },
+sad: { bg: "#001a33", accent: "#00ccff" },
+angry: { bg: "#330000", accent: "#ff3300" },
+surprised: { bg: "#331a00", accent: "#ff9900" },
+fearful: { bg: "#1a0033", accent: "#cc00ff" },
+disgusted: { bg: "#1a331a", accent: "#33ff33" }
+};
+
+async function init() {
+const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model/';
+await faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL);
+await faceapi.nets.faceExpressionNet.loadFromUri(MODEL_URL);
+
+navigator.mediaDevices.getUserMedia({ video: {} })
+.then(stream => {
+video.srcObject = stream;
+statusText.innerText = "SYSTEM ONLINE";
+});
+}
+
+video.addEventListener('play', () => {
+const canvas = faceapi.createCanvasFromMedia(video);
+document.getElementById('container').append(canvas);
+const displaySize = { width: video.width, height: video.height };
+faceapi.matchDimensions(canvas, displaySize);
+
+setInterval(async () => {
+const detections = await faceapi.detectAllFaces(video, new faceapi.TinyFaceDetectorOptions())
+.withFaceExpressions();
+
+const resizedDetections = faceapi.resizeResults(detections, displaySize);
+canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+
+// Gambar garis deteksi
+faceapi.draw.drawDetections(canvas, resizedDetections);
+
+if (detections.length > 0) {
+// Ambil emosi dengan skor tertinggi
+const expressions = detections[0].expressions;
+const dominant = Object.keys(expressions).reduce((a, b) => expressions[a] > expressions[b] ? a : b);
+
+updateUI(dominant);
+}
+}, 200);
+});
+
+function updateUI(emotion) {
+const theme = emotionColors[emotion] || emotionColors.neutral;
+document.body.style.backgroundColor = theme.bg;
+document.documentElement.style.setProperty('--accent-color', theme.accent);
+document.documentElement.style.setProperty('--glow', `0 0 20px ${theme.accent}`);
+emotionLabel.innerText = emotion.toUpperCase();
+}
+
+init();
+</script>
+</body>
+</html>
